@@ -11,6 +11,33 @@
 "Natural" is a general natural language facility for nodejs. It offers a broad range of functionalities for natural language processing. Documentation can be found [here on GitHub Pages](https://naturalnode.github.io/natural/).
 
 
+## Keyword extraction (unified, CJK-aware)
+
+The `keyword_extractor` module replaces multiple entry points that each held
+their own copy of the word list. Every `KeywordExtractor` shares one
+process-wide lexicon, runs a deterministic tokenize -> segment -> stopword ->
+stem -> rank pipeline, and keeps query memory behind a bounded LRU cache.
+
+```javascript
+const { KeywordExtractor } = require('natural')
+
+const extractor = new KeywordExtractor({ cacheCapacity: 5000 })
+
+// Chinese, English and mixed text all produce keywords.
+extractor.keywords('我要投诉这个订单，申请退款，物流太慢了')
+// ['投诉', '申请退款', '物流', '订单']
+
+extractor.keywords('the news about the business news')
+// ['news', 'business']  (protected words are not over-stemmed)
+
+// Full records carry term frequency. Same input -> identical output on every
+// instance, which makes results reproducible across entry points.
+extractor.extract('refund refund order news')
+
+// Release cached query results so memory returns toward the idle baseline.
+extractor.clearCache()
+```
+
 ## Open source licenses
 
 ### Natural: MIT License
